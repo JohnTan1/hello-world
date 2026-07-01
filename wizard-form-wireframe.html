@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wizard Form Wireframe · Infor IDS + CSD</title>
+
+  <!--
+    Wireframe: Wizard form built with Infor IDS Enterprise Web Components.
+    Layout requested:  buttons on top  →  slider below that  →  wizard + form body.
+    Components used (all native IDS web components):
+      ids-button, ids-slider, ids-wizard / ids-wizard-step, ids-toolbar,
+      ids-input, ids-dropdown, ids-checkbox, ids-textarea, ids-card,
+      ids-layout-grid, ids-text, ids-icon.
+    IDS bundle self-registers every custom element (single script tag).
+  -->
+  <!-- IDS design tokens (2000+ CSS custom properties). Loaded document-wide so
+       they inherit into every IDS component's shadow DOM. -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/ids-enterprise-wc@1.16.21/themes/ids-theme-default-light.css" />
+
+  <!-- IDS component bundle: self-registers every ids-* custom element. -->
+  <script src="https://cdn.jsdelivr.net/npm/ids-enterprise-wc@1.16.21/enterprise-wc.all.iife.js" defer></script>
+
+  <!-- Point IDS at the CDN theme folder so runtime theme switching resolves. -->
+  <script defer>
+    (function setThemePath() {
+      if (window.IdsGlobal) {
+        window.IdsGlobal.themePath = 'https://cdn.jsdelivr.net/npm/ids-enterprise-wc@1.16.21/themes/';
+      } else {
+        requestAnimationFrame(setThemePath);
+      }
+    })();
+  </script>
+
+  <style>
+    /* ---- CSD page frame / layout styling (non-IDS chrome) ---- */
+    :root {
+      --csd-bg: #f5f5f5;
+      --csd-surface: #ffffff;
+      --csd-border: #e6e6e6;
+      --csd-header: #0072c6;      /* Infor accent blue */
+      --csd-header-2: #005a9e;
+      --csd-ink: #292929;
+      --csd-muted: #6b6b6b;
+      --csd-radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--csd-bg);
+      color: var(--csd-ink);
+      font-family: "Source Sans Pro", "Segoe UI", Arial, sans-serif;
+      min-height: 100vh;
+    }
+
+    /* Module header (CSD app bar) */
+    .csd-appbar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 20px;
+      height: 52px;
+      background: linear-gradient(90deg, var(--csd-header), var(--csd-header-2));
+      color: #fff;
+    }
+    .csd-appbar .grid-dots {
+      display: grid;
+      grid-template-columns: repeat(3, 6px);
+      grid-gap: 3px;
+      opacity: .9;
+    }
+    .csd-appbar .grid-dots span { width: 6px; height: 6px; background:#fff; border-radius: 1px; }
+    .csd-appbar .product { font-weight: 700; letter-spacing: .3px; }
+    .csd-appbar .module { opacity: .85; font-size: 13px; border-left: 1px solid rgba(255,255,255,.35); padding-left: 12px; }
+    .csd-appbar .spacer { flex: 1; }
+    .csd-appbar .avatar {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: rgba(255,255,255,.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+
+    /* Page canvas */
+    .csd-page {
+      max-width: 1040px;
+      margin: 20px auto;
+      padding: 0 20px 48px;
+    }
+    .csd-title-row { margin: 8px 0 18px; }
+    .csd-title-row h1 { font-size: 22px; margin: 0 0 4px; font-weight: 700; }
+    .csd-title-row p  { margin: 0; color: var(--csd-muted); font-size: 14px; }
+
+    /* Card-like surface */
+    .csd-surface {
+      background: var(--csd-surface);
+      border: 1px solid var(--csd-border);
+      border-radius: var(--csd-radius);
+      box-shadow: 0 1px 2px rgba(0,0,0,.06);
+    }
+
+    /* 1) BUTTONS ON TOP */
+    .csd-actionbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--csd-border);
+      flex-wrap: wrap;
+    }
+    .csd-actionbar .grow { flex: 1; }
+
+    /* 2) SLIDER BELOW THE BUTTONS */
+    .csd-sliderbar {
+      padding: 14px 20px 6px;
+      border-bottom: 1px solid var(--csd-border);
+      background: #fafafa;
+    }
+    .csd-sliderbar .slider-label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--csd-muted);
+      margin-bottom: 2px;
+    }
+
+    /* 3) WIZARD */
+    .csd-wizardbar { padding: 8px 12px 4px; border-bottom: 1px solid var(--csd-border); }
+
+    /* Form body */
+    .csd-body { padding: 24px; }
+    .csd-panel { display: none; }
+    .csd-panel[data-active="true"] { display: block; }
+    .csd-panel h2 { font-size: 16px; margin: 0 0 4px; }
+    .csd-panel .hint { color: var(--csd-muted); font-size: 13px; margin: 0 0 20px; }
+
+    .csd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; }
+    .csd-grid .full { grid-column: 1 / -1; }
+    @media (max-width: 640px) { .csd-grid { grid-template-columns: 1fr; } }
+
+    /* Footer nav */
+    .csd-footer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--csd-border);
+      background: #fafafa;
+      border-radius: 0 0 var(--csd-radius) var(--csd-radius);
+    }
+    .csd-footer .grow { flex: 1; }
+    .csd-step-count { color: var(--csd-muted); font-size: 13px; }
+
+    /* Loading fallback while the ~8MB IDS bundle initialises */
+    #loading {
+      position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+      background: var(--csd-bg); color: var(--csd-muted); font-size: 14px; z-index: 50;
+    }
+    body.ids-ready #loading { display: none; }
+  </style>
+</head>
+<body>
+  <div id="loading">Loading Infor IDS components…</div>
+
+  <!-- CSD application bar -->
+  <header class="csd-appbar">
+    <div class="grid-dots" aria-hidden="true">
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+      <span></span><span></span><span></span>
+    </div>
+    <span class="product">Infor CloudSuite</span>
+    <span class="module">Distribution · Order Entry</span>
+    <span class="spacer"></span>
+    <span class="avatar">JT</span>
+  </header>
+
+  <main class="csd-page">
+    <div class="csd-title-row">
+      <h1>Create Customer Order</h1>
+      <p>Complete each step of the wizard to submit a new distribution order.</p>
+    </div>
+
+    <section class="csd-surface" aria-label="Order wizard">
+
+      <!-- ============ 1) BUTTONS ON TOP ============ -->
+      <div class="csd-actionbar">
+        <ids-button id="btn-back" appearance="tertiary">
+          <ids-icon slot="icon" icon="previous-page"></ids-icon>
+          <span>Back</span>
+        </ids-button>
+        <ids-button id="btn-next" appearance="primary">
+          <span>Next</span>
+          <ids-icon slot="icon" icon="next-page"></ids-icon>
+        </ids-button>
+
+        <span class="grow"></span>
+
+        <ids-button id="btn-save" appearance="secondary">
+          <ids-icon slot="icon" icon="save"></ids-icon>
+          <span>Save Draft</span>
+        </ids-button>
+        <ids-button id="btn-cancel" appearance="tertiary">
+          <ids-icon slot="icon" icon="close"></ids-icon>
+          <span>Cancel</span>
+        </ids-button>
+      </div>
+
+      <!-- ============ 2) SLIDER BELOW THE BUTTONS ============ -->
+      <div class="csd-sliderbar">
+        <div class="slider-label">Order priority</div>
+        <ids-slider
+          id="priority-slider"
+          type="single"
+          min="0"
+          max="100"
+          value="50"
+          label="Order priority"
+          show-tooltip="true">
+        </ids-slider>
+      </div>
+
+      <!-- ============ 3) WIZARD ============ -->
+      <div class="csd-wizardbar">
+        <ids-wizard id="order-wizard" step-number="1" clickable>
+          <ids-wizard-step>Customer</ids-wizard-step>
+          <ids-wizard-step>Order Details</ids-wizard-step>
+          <ids-wizard-step>Shipping</ids-wizard-step>
+          <ids-wizard-step>Review</ids-wizard-step>
+        </ids-wizard>
+      </div>
+
+      <!-- ============ FORM BODY (one panel per step) ============ -->
+      <div class="csd-body">
+
+        <!-- Step 1 · Customer -->
+        <div class="csd-panel" data-step="1" data-active="true">
+          <h2>Customer</h2>
+          <p class="hint">Identify the customer this order is for.</p>
+          <div class="csd-grid">
+            <ids-input label="Customer name" placeholder="e.g. Northwind Traders"></ids-input>
+            <ids-input label="Customer number" placeholder="CUST-000000"></ids-input>
+            <ids-dropdown label="Customer type" value="wholesale">
+              <ids-list-box>
+                <ids-list-box-option value="wholesale">Wholesale</ids-list-box-option>
+                <ids-list-box-option value="retail">Retail</ids-list-box-option>
+                <ids-list-box-option value="internal">Internal transfer</ids-list-box-option>
+              </ids-list-box>
+            </ids-dropdown>
+            <ids-input label="Purchase order #" placeholder="PO reference"></ids-input>
+            <ids-checkbox class="full" label="Tax exempt customer"></ids-checkbox>
+          </div>
+        </div>
+
+        <!-- Step 2 · Order Details -->
+        <div class="csd-panel" data-step="2">
+          <h2>Order Details</h2>
+          <p class="hint">Add the line items and warehouse for this order.</p>
+          <div class="csd-grid">
+            <ids-dropdown label="Warehouse" value="wh1">
+              <ids-list-box>
+                <ids-list-box-option value="wh1">WH-01 · Dallas</ids-list-box-option>
+                <ids-list-box-option value="wh2">WH-02 · Atlanta</ids-list-box-option>
+                <ids-list-box-option value="wh3">WH-03 · Reno</ids-list-box-option>
+              </ids-list-box>
+            </ids-dropdown>
+            <ids-dropdown label="Currency" value="usd">
+              <ids-list-box>
+                <ids-list-box-option value="usd">USD</ids-list-box-option>
+                <ids-list-box-option value="eur">EUR</ids-list-box-option>
+                <ids-list-box-option value="gbp">GBP</ids-list-box-option>
+              </ids-list-box>
+            </ids-dropdown>
+            <ids-input label="Item number" placeholder="ITM-000000"></ids-input>
+            <ids-input label="Quantity" type="number" value="1"></ids-input>
+            <ids-textarea class="full" label="Order notes" placeholder="Internal notes for fulfillment"></ids-textarea>
+          </div>
+        </div>
+
+        <!-- Step 3 · Shipping -->
+        <div class="csd-panel" data-step="3">
+          <h2>Shipping</h2>
+          <p class="hint">Where and how should this order be delivered?</p>
+          <div class="csd-grid">
+            <ids-input class="full" label="Ship-to address" placeholder="Street address"></ids-input>
+            <ids-input label="City"></ids-input>
+            <ids-input label="Postal code"></ids-input>
+            <ids-dropdown label="Ship method" value="ground">
+              <ids-list-box>
+                <ids-list-box-option value="ground">Ground</ids-list-box-option>
+                <ids-list-box-option value="air">Air freight</ids-list-box-option>
+                <ids-list-box-option value="ltl">LTL carrier</ids-list-box-option>
+              </ids-list-box>
+            </ids-dropdown>
+            <ids-input label="Requested delivery date" type="date"></ids-input>
+            <ids-checkbox class="full" label="Allow partial shipment"></ids-checkbox>
+          </div>
+        </div>
+
+        <!-- Step 4 · Review -->
+        <div class="csd-panel" data-step="4">
+          <h2>Review &amp; Submit</h2>
+          <p class="hint">Confirm the details below, then submit the order.</p>
+          <div class="csd-grid">
+            <ids-text class="full" font-size="16" type="h3">Summary</ids-text>
+            <ids-text>Customer: Northwind Traders</ids-text>
+            <ids-text>Warehouse: WH-01 · Dallas</ids-text>
+            <ids-text>Ship method: Ground</ids-text>
+            <ids-text>Priority: <span id="review-priority">50</span> / 100</ids-text>
+            <ids-checkbox class="full" label="I confirm the order details are correct"></ids-checkbox>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ============ FOOTER NAV ============ -->
+      <div class="csd-footer">
+        <span class="csd-step-count">Step <span id="step-current">1</span> of 4</span>
+        <span class="grow"></span>
+        <ids-button id="btn-back-2" appearance="tertiary">Back</ids-button>
+        <ids-button id="btn-next-2" appearance="primary">Next</ids-button>
+        <ids-button id="btn-submit" appearance="primary" hidden>Submit Order</ids-button>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    const TOTAL_STEPS = 4;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      // Reveal once custom elements are defined.
+      Promise.all([
+        customElements.whenDefined('ids-wizard'),
+        customElements.whenDefined('ids-slider'),
+        customElements.whenDefined('ids-button'),
+      ]).then(() => document.body.classList.add('ids-ready'));
+
+      const wizard   = document.getElementById('order-wizard');
+      const panels   = [...document.querySelectorAll('.csd-panel')];
+      const slider   = document.getElementById('priority-slider');
+      const stepText = document.getElementById('step-current');
+      const submitBtn = document.getElementById('btn-submit');
+      const nextBtns  = [document.getElementById('btn-next'), document.getElementById('btn-next-2')];
+      const backBtns  = [document.getElementById('btn-back'), document.getElementById('btn-back-2')];
+
+      let step = 1;
+
+      function render() {
+        wizard.setAttribute('step-number', String(step));
+        panels.forEach(p => p.setAttribute('data-active', p.dataset.step === String(step) ? 'true' : 'false'));
+        stepText.textContent = String(step);
+
+        const onLast = step === TOTAL_STEPS;
+        nextBtns.forEach(b => b.hidden = onLast);
+        if (submitBtn) submitBtn.hidden = !onLast;
+        backBtns.forEach(b => b.disabled = step === 1);
+
+        // Keep review summary in sync with the slider.
+        const rp = document.getElementById('review-priority');
+        if (rp && slider) rp.textContent = slider.value ?? '50';
+      }
+
+      const go = n => { step = Math.min(TOTAL_STEPS, Math.max(1, n)); render(); };
+
+      nextBtns.forEach(b => b && b.addEventListener('click', () => go(step + 1)));
+      backBtns.forEach(b => b && b.addEventListener('click', () => go(step - 1)));
+
+      // Wizard step headers are clickable (clickable attr on ids-wizard).
+      wizard.addEventListener('stepchange', e => {
+        const n = (e.detail && e.detail.value) ?? Number(wizard.getAttribute('step-number'));
+        if (n) go(Number(n));
+      });
+
+      render();
+    });
+  </script>
+</body>
+</html>
